@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KSeF 2.0 — generator kodu QR (demo)</title>
+<meta name="description" content="Interaktywne demo generatora weryfikacyjnego kodu QR dla Krajowego Systemu e-Faktur (KSeF 2.0). Działa w całości po stronie przeglądarki.">
+<style>
+  :root{
+    --bg:#0f1420; --panel:#161d2e; --panel2:#1d2639; --line:#2a3650;
+    --ink:#e8edf6; --muted:#9fb0cc; --accent:#4f8cff; --accent2:#36d399;
+    --danger:#ff6b6b; --radius:14px;
+  }
+  @media (prefers-color-scheme:light){
+    :root{--bg:#f3f6fc;--panel:#ffffff;--panel2:#f6f9ff;--line:#dce4f2;
+      --ink:#17233a;--muted:#5a6b88;}
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,rgba(79,140,255,.14),transparent),var(--bg);
+    color:var(--ink);line-height:1.55;min-height:100vh}
+  .wrap{max-width:1000px;margin:0 auto;padding:40px 20px 60px}
+  header h1{font-size:1.9rem;margin:0 0 6px;letter-spacing:-.02em}
+  header p{color:var(--muted);margin:0 0 4px;max-width:70ch}
+  .tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);
+    color:var(--muted);font-size:.78rem;padding:3px 10px;border-radius:999px;margin-right:6px}
+  .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;margin-top:28px}
+  @media (max-width:820px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+  label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);
+    margin:14px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+  input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);
+    color:var(--ink);border-radius:10px;padding:11px 13px;font-size:.95rem;font-family:inherit}
+  textarea{min-height:92px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+  .dwa{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:480px){.dwa{grid-template-columns:1fr}}
+  .btn{margin-top:20px;width:100%;background:linear-gradient(135deg,var(--accent),#3a6fe0);
+    color:#fff;border:0;border-radius:10px;padding:13px;font-size:1rem;font-weight:700;cursor:pointer}
+  .btn:hover{filter:brightness(1.07)}
+  .qrbox{display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:260px;background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:20px}
+  .qrbox svg{width:250px;max-width:100%;height:auto;background:#fff;border-radius:8px;padding:10px}
+  .url{margin-top:16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;
+    word-break:break-all;background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;padding:12px;color:var(--ink)}
+  .url a{color:var(--accent)}
+  .dl{display:flex;gap:10px;margin-top:12px}
+  .dl a{flex:1;text-align:center;text-decoration:none;color:var(--ink);
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:.85rem;font-weight:600}
+  .dl a:hover{border-color:var(--accent)}
+  .opis{color:var(--muted);font-size:.84rem;margin:6px 0 0}
+  .plik{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .plik input{flex:1 1 220px}
+  .maly{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
+  .maly:hover{border-color:var(--accent)}
+  .hash{font-size:.78rem;color:var(--accent2);word-break:break-all;margin-top:6px;
+    font-family:ui-monospace,Menlo,Consolas,monospace}
+  .err{color:var(--danger);font-size:.84rem;margin-top:8px;min-height:1.2em}
+  footer{color:var(--muted);font-size:.82rem;margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
+  footer a{color:var(--accent)}
+  .note{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:8px;padding:12px 14px;font-size:.84rem;color:var(--muted);margin-top:18px}
+  code{background:#ffffff14;padding:1px 6px;border-radius:5px;font-size:.85em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="tag">KSeF 2.0</span><span class="tag">SHA-256 · Base64URL</span><span class="tag">działa w przeglądarce</span>
+    <h1>Generator weryfikacyjnego kodu QR dla KSeF 2.0</h1>
+    <p>Wybierz plik XML faktury, a strona odczyta z niego NIP sprzedawcy i datę wystawienia, policzy skrót
+       i złoży KOD I według <a href="https://github.com/CIRFMF/ksef-docs/blob/main/kody-qr.md" style="color:var(--accent)">specyfikacji Ministerstwa Finansów</a>.</p>
+    <p>Nic nie jest wysyłane na serwer.</p>
+  </header>
+
+  <div class="grid">
+    <form class="card" id="formularz" novalidate>
+      <label for="plik">Plik XML faktury</label>
+      <div class="plik">
+        <input type="file" id="plik" accept=".xml,text/xml,application/xml">
+        <button type="button" class="maly" id="przyklad">Przykładowa faktura</button>
+      </div>
+      <p class="opis" id="opisPliku">Skrót jest liczony z bajtów pliku, dlatego liczy się każdy znak.</p>
+
+      <div class="dwa">
+        <div>
+          <label for="nip">NIP sprzedawcy</label>
+          <input id="nip" inputmode="numeric" spellcheck="false" placeholder="10 cyfr">
+        </div>
+        <div>
+          <label for="data">Data wystawienia (P_1)</label>
+          <input id="data" type="date">
+        </div>
+      </div>
+
+      <label for="skrot">Skrót SHA-256 (Base64URL)</label>
+      <input id="skrot" class="hash" spellcheck="false" placeholder="43 znaki, policzy się z pliku">
+
+      <label for="ksef">Numer KSeF (podpis pod kodem)</label>
+      <input id="ksef" spellcheck="false" placeholder="puste = OFFLINE">
+
+      <label for="env">Środowisko</label>
+      <select id="env">
+        <option value="https://qr.ksef.mf.gov.pl">Produkcyjne</option>
+        <option value="https://qr-demo.ksef.mf.gov.pl">Przedprodukcyjne (Demo)</option>
+        <option value="https://qr-test.ksef.mf.gov.pl" selected>Testowe</option>
+      </select>
+
+      <button class="btn">Generuj kod QR</button>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+
+    <div class="card">
+      <div class="qrbox" id="qrbox"><span style="color:var(--muted)">Kod QR pojawi się tutaj</span></div>
+      <div class="url" id="urlOut" hidden><strong>Link weryfikacyjny:</strong><br><a id="link" target="_blank" rel="noopener"></a></div>
+      <div class="dl" id="dl" hidden>
+        <a id="dlSvg" download="ksef-qr.svg">Pobierz SVG</a>
+        <a id="dlPng" download="ksef-qr.png">Pobierz PNG</a>
+      </div>
+      <div class="note">
+        Link z przykładowej faktury jest poprawnie zbudowany, ale system KSeF jej nie znajdzie, bo dane są zmyślone.
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Demo do studium przypadku: <a href="https://github.com/TechniKsawery/ksef-qr-portfolio">TechniKsawery/ksef-qr-portfolio</a>.
+    Silnik QR: <a href="https://github.com/kazuhikoarase/qrcode-generator">qrcode-generator</a> (MIT).
+    To nieoficjalne narzędzie, niepowiązane z Ministerstwem Finansów.
+  </footer>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script type="module">
+import { linkWeryfikacyjny, odczytajFakture, skrotSha256, sprawdzDane, svgKodu } from './ksef.js';
+
+const $ = id => document.getElementById(id);
+const blad = tekst => { $('err').textContent = tekst; };
+
+let ostatnie = 0;
+
+async function wczytaj(bajty, nazwa) {
+  const numer = ++ostatnie;
+  blad('');
+  try {
+    const { nip, data } = odczytajFakture(new TextDecoder().decode(bajty));
+    const skrot = await skrotSha256(bajty);
+    if (numer !== ostatnie) return; // w międzyczasie wybrano inny plik
+    $('nip').value = nip;
+    $('data').value = data;
+    $('skrot').value = skrot;
+    $('opisPliku').textContent = `Wczytano: ${nazwa}`;
+    generuj();
+  } catch (e) {
+    blad(e.message);
+  }
+}
+
+function generuj() {
+  const dane = {
+    adres: $('env').value,
+    nip: $('nip').value.replace(/[\s-]/g, ''),
+    data: $('data').value,
+    skrot: $('skrot').value.trim(),
+  };
+  const problem = sprawdzDane(dane);
+  blad(problem ?? '');
+  const ok = !problem;
+  $('urlOut').hidden = $('dl').hidden = !ok;
+  if (!ok) { $('qrbox').textContent = 'Uzupełnij dane faktury'; return; }
+
+  const url = linkWeryfikacyjny(dane);
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  const svg = svgKodu(qr, $('ksef').value.trim() || 'OFFLINE');
+  $('qrbox').replaceChildren(svg);
+  $('link').href = $('link').textContent = url;
+
+  const adresSvg = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  $('dlSvg').href = adresSvg;
+  const obraz = new Image();
+  obraz.onload = () => {
+    const plotno = Object.assign(document.createElement('canvas'), { width: 600, height: Math.round(600 * obraz.height / obraz.width) });
+    plotno.getContext('2d').drawImage(obraz, 0, 0, plotno.width, plotno.height);
+    $('dlPng').href = plotno.toDataURL('image/png');
+  };
+  obraz.src = adresSvg;
+}
+
+$('plik').addEventListener('change', async e => {
+  const plik = e.target.files[0];
+  if (plik) wczytaj(await plik.arrayBuffer(), plik.name);
+});
+$('przyklad').addEventListener('click', async () => {
+  const odpowiedz = await fetch('przyklad.xml');
+  $('ksef').value = '1111111111-20260201-010203040506-AB';
+  wczytaj(await odpowiedz.arrayBuffer(), 'przyklad.xml (dane zmyślone)');
+});
+$('formularz').addEventListener('submit', e => { e.preventDefault(); generuj(); });
+$('przyklad').click();
+</script>
+</body>
+</html>
