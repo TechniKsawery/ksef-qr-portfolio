@@ -1,8 +1,14 @@
 # Case Study / Studium przypadku: Generator kodów weryfikacyjnych QR dla systemu KSeF 2.0
 
-> 🔗 **Interaktywne demo (działa w przeglądarce, bez backendu):** https://techniksawery.github.io/ksef-qr-portfolio/
+[![CI](https://github.com/TechniKsawery/ksef-qr-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/TechniKsawery/ksef-qr-portfolio/actions/workflows/ci.yml)
+
+> 🔗 **Demo na żywo / Live demo:** https://techniksawery.github.io/ksef-qr-portfolio/
 >
-> Wpisz numer KSeF, wybierz środowisko, opcjonalnie dołącz skrót SHA-256 pliku XML — demo zbuduje oficjalny link weryfikacyjny MF i kod QR. Kod źródłowy produkcyjnego modułu PHP jest prywatny (zlecenie komercyjne).
+> **PL:** Wybierz plik XML faktury, a strona policzy skrót SHA-256 i złoży KOD I w formacie ze [specyfikacji MF](https://github.com/CIRFMF/ksef-docs/blob/main/kody-qr.md): `https://qr.ksef.mf.gov.pl/invoice/{NIP}/{DD-MM-RRRR}/{skrót}`. Wszystko działa w przeglądarce. Demo jest osobną implementacją, kod komercyjnego modułu PHP pozostaje prywatny.
+>
+> **EN:** Pick an invoice XML file and the page computes its SHA-256 hash and builds the verification QR code in the format from the [Ministry of Finance specification](https://github.com/CIRFMF/ksef-docs/blob/main/kody-qr.md). Everything runs in the browser. The demo is a separate implementation; the commercial PHP module stays private.
+
+Testy (`npm ci && npm test`) porównują link z przykładem ze specyfikacji i odczytują wygenerowany kod QR. / Tests compare the link with the example from the specification and decode the generated QR code.
 
 ## 🇵🇱 Wersja polska
 
@@ -12,7 +18,7 @@ Projekt zrealizowany w ramach komercyjnego zlecenia B2B oraz praktyk zawodowych 
 ### Wyzwanie biznesowe i techniczne
 Standard Ministerstwa Finansów (KSeF 2.0) wymaga, aby faktury udostępniane kupującemu w sposób inny niż przez KSeF (np. PDF, wydruk) posiadały specjalny kod weryfikacyjny QR. Wyzwaniem było stworzenie rozwiązania, które:
 
-* zbuduje poprawny link weryfikacyjny zgodny ze standardem MF (`https://qr.ksef.mf.gov.pl/web/common/verification/...`),
+* zbuduje link weryfikacyjny prowadzący do serwisu MF (`qr.ksef.mf.gov.pl`),
 * przekształci dane do struktury kodu QR zgodnej z ISO/IEC 18004,
 * będzie działać niezależnie od zewnętrznych API oraz skomplikowanych zależności serwerowych.
 
@@ -60,7 +66,7 @@ This project was delivered as part of a commercial B2B assignment and a vocation
 ### Business and Technical Challenge
 The Ministry of Finance standard (KSeF 2.0) requires invoices provided to the buyer outside of KSeF (e.g. PDF, printout) to include a special verification QR code. The challenge was to create a solution that:
 
-* builds a correct verification link compliant with the Ministry of Finance standard (`https://qr.ksef.mf.gov.pl/web/common/verification/...`),
+* builds a verification link to the Ministry of Finance service (`qr.ksef.mf.gov.pl`),
 * transforms data into a QR code structure compliant with ISO/IEC 18004,
 * works independently of external APIs and complex server-side dependencies.
 

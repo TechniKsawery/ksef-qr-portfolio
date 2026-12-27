@@ -34,14 +34,14 @@
     color:var(--ink);border-radius:10px;padding:11px 13px;font-size:.95rem;font-family:inherit}
   textarea{min-height:92px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
-  .row{display:flex;gap:10px;align-items:center;margin-top:14px}
-  .row input[type=checkbox]{width:auto}
+  .dwa{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:480px){.dwa{grid-template-columns:1fr}}
   .btn{margin-top:20px;width:100%;background:linear-gradient(135deg,var(--accent),#3a6fe0);
     color:#fff;border:0;border-radius:10px;padding:13px;font-size:1rem;font-weight:700;cursor:pointer}
   .btn:hover{filter:brightness(1.07)}
   .qrbox{display:flex;flex-direction:column;align-items:center;justify-content:center;
     min-height:260px;background:var(--panel2);border:1px dashed var(--line);border-radius:12px;padding:20px}
-  .qrbox svg{width:230px;height:230px;background:#fff;border-radius:8px;padding:10px}
+  .qrbox svg{width:250px;max-width:100%;height:auto;background:#fff;border-radius:8px;padding:10px}
   .url{margin-top:16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;
     word-break:break-all;background:var(--panel2);border:1px solid var(--line);
     border-radius:10px;padding:12px;color:var(--ink)}
@@ -50,6 +50,11 @@
   .dl a{flex:1;text-align:center;text-decoration:none;color:var(--ink);
     background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:.85rem;font-weight:600}
   .dl a:hover{border-color:var(--accent)}
+  .opis{color:var(--muted);font-size:.84rem;margin:6px 0 0}
+  .plik{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .plik input{flex:1 1 220px}
+  .maly{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 13px;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}
+  .maly:hover{border-color:var(--accent)}
   .hash{font-size:.78rem;color:var(--accent2);word-break:break-all;margin-top:6px;
     font-family:ui-monospace,Menlo,Consolas,monospace}
   .err{color:var(--danger);font-size:.84rem;margin-top:8px;min-height:1.2em}
@@ -63,131 +68,139 @@
 <body>
 <div class="wrap">
   <header>
-    <span class="tag">KSeF 2.0</span><span class="tag">PHP · case study</span><span class="tag">100% client-side</span>
-    <h1>Generator weryfikacyjnego kodu QR — KSeF 2.0</h1>
-    <p>Interaktywne demo portfolio. Buduje oficjalny link weryfikacyjny Ministerstwa Finansów
-       (<code>qr.ksef.mf.gov.pl</code>) i koduje go w QR — zgodnie ze specyfikacją KSeF 2.0,
-       z obsługą wariantu rozszerzonego (numer KSeF + skrót SHA-256 pliku XML w Base64URL).</p>
-    <p>Produkcyjny moduł napisany jest w czystym <strong>PHP 7.0–8.x bez zależności Composer</strong>.
-       To demo odtwarza tę samą logikę w przeglądarce — nic nie jest wysyłane na serwer.</p>
+    <span class="tag">KSeF 2.0</span><span class="tag">SHA-256 · Base64URL</span><span class="tag">działa w przeglądarce</span>
+    <h1>Generator weryfikacyjnego kodu QR dla KSeF 2.0</h1>
+    <p>Wybierz plik XML faktury, a strona odczyta z niego NIP sprzedawcy i datę wystawienia, policzy skrót
+       i złoży KOD I według <a href="https://github.com/CIRFMF/ksef-docs/blob/main/kody-qr.md" style="color:var(--accent)">specyfikacji Ministerstwa Finansów</a>.</p>
+    <p>Nic nie jest wysyłane na serwer.</p>
   </header>
 
   <div class="grid">
-    <div class="card">
-      <label for="ksef">Numer referencyjny KSeF</label>
-      <input id="ksef" value="1234567890-20260907-010203040506-AB" spellcheck="false">
+    <form class="card" id="formularz" novalidate>
+      <label for="plik">Plik XML faktury</label>
+      <div class="plik">
+        <input type="file" id="plik" accept=".xml,text/xml,application/xml">
+        <button type="button" class="maly" id="przyklad">Przykładowa faktura</button>
+      </div>
+      <p class="opis" id="opisPliku">Skrót jest liczony z bajtów pliku, dlatego liczy się każdy znak.</p>
+
+      <div class="dwa">
+        <div>
+          <label for="nip">NIP sprzedawcy</label>
+          <input id="nip" inputmode="numeric" spellcheck="false" placeholder="10 cyfr">
+        </div>
+        <div>
+          <label for="data">Data wystawienia (P_1)</label>
+          <input id="data" type="date">
+        </div>
+      </div>
+
+      <label for="skrot">Skrót SHA-256 (Base64URL)</label>
+      <input id="skrot" class="hash" spellcheck="false" placeholder="43 znaki, policzy się z pliku">
+
+      <label for="ksef">Numer KSeF (podpis pod kodem)</label>
+      <input id="ksef" spellcheck="false" placeholder="puste = OFFLINE">
 
       <label for="env">Środowisko</label>
       <select id="env">
-        <option value="https://qr.ksef.mf.gov.pl">Produkcyjne (PRD)</option>
-        <option value="https://qr-demo.ksef.mf.gov.pl">Demo</option>
-        <option value="https://qr-test.ksef.mf.gov.pl">Testowe (TEST)</option>
+        <option value="https://qr.ksef.mf.gov.pl">Produkcyjne</option>
+        <option value="https://qr-demo.ksef.mf.gov.pl">Przedprodukcyjne (Demo)</option>
+        <option value="https://qr-test.ksef.mf.gov.pl" selected>Testowe</option>
       </select>
 
-      <div class="row">
-        <input type="checkbox" id="useHash">
-        <label for="useHash" style="margin:0;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink)">
-          Wariant rozszerzony (dołącz skrót XML)
-        </label>
-      </div>
-
-      <div id="xmlWrap" style="display:none">
-        <label for="xml">Treść pliku XML faktury</label>
-        <textarea id="xml" placeholder="Wklej XML faktury — skrót SHA-256 (Base64URL) policzy się w przeglądarce"></textarea>
-        <div class="hash" id="hashOut"></div>
-      </div>
-
-      <button class="btn" id="gen">Generuj kod QR</button>
-      <div class="err" id="err"></div>
-
-      <div class="note">
-        🔒 Hasz liczony jest lokalnie przez <code>crypto.subtle</code>. Żadne dane nie opuszczają Twojej przeglądarki.
-        W produkcji skrót liczony jest z <em>bajtów</em> pliku XML (tu: z tekstu w kodowaniu UTF-8).
-      </div>
-    </div>
+      <button class="btn">Generuj kod QR</button>
+      <div class="err" id="err" role="alert"></div>
+    </form>
 
     <div class="card">
       <div class="qrbox" id="qrbox"><span style="color:var(--muted)">Kod QR pojawi się tutaj</span></div>
-      <div class="url" id="urlOut" style="display:none"></div>
-      <div class="dl" id="dl" style="display:none">
-        <a id="dlSvg" download="ksef-qr.svg">⬇ SVG</a>
-        <a id="dlPng" download="ksef-qr.png">⬇ PNG</a>
+      <div class="url" id="urlOut" hidden><strong>Link weryfikacyjny:</strong><br><a id="link" target="_blank" rel="noopener"></a></div>
+      <div class="dl" id="dl" hidden>
+        <a id="dlSvg" download="ksef-qr.svg">Pobierz SVG</a>
+        <a id="dlPng" download="ksef-qr.png">Pobierz PNG</a>
+      </div>
+      <div class="note">
+        Link z przykładowej faktury jest poprawnie zbudowany, ale system KSeF jej nie znajdzie, bo dane są zmyślone.
       </div>
     </div>
   </div>
 
   <footer>
-    Demo portfolio na podstawie komercyjnego modułu <strong>KSeF 2.0 QR Generator</strong> (PHP).
-    Studium przypadku: <a href="https://github.com/TechniKsawery/ksef-qr-portfolio">github.com/TechniKsawery/ksef-qr-portfolio</a>.
+    Demo do studium przypadku: <a href="https://github.com/TechniKsawery/ksef-qr-portfolio">TechniKsawery/ksef-qr-portfolio</a>.
     Silnik QR: <a href="https://github.com/kazuhikoarase/qrcode-generator">qrcode-generator</a> (MIT).
-    To nieoficjalne narzędzie edukacyjne, niepowiązane z Ministerstwem Finansów.
+    To nieoficjalne narzędzie, niepowiązane z Ministerstwem Finansów.
   </footer>
 </div>
 
 <script src="vendor/qrcode.js"></script>
-<script>
+<script type="module">
+import { linkWeryfikacyjny, odczytajFakture, skrotSha256, sprawdzDane, svgKodu } from './ksef.js';
+
 const $ = id => document.getElementById(id);
-$('useHash').addEventListener('change', e => {
-  $('xmlWrap').style.display = e.target.checked ? 'block' : 'none';
-});
+const blad = tekst => { $('err').textContent = tekst; };
 
-async function sha256Base64Url(str){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  const b = btoa(String.fromCharCode(...new Uint8Array(buf)));
-  return b.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let ostatnie = 0;
+
+async function wczytaj(bajty, nazwa) {
+  const numer = ++ostatnie;
+  blad('');
+  try {
+    const { nip, data } = odczytajFakture(new TextDecoder().decode(bajty));
+    const skrot = await skrotSha256(bajty);
+    if (numer !== ostatnie) return; // w międzyczasie wybrano inny plik
+    $('nip').value = nip;
+    $('data').value = data;
+    $('skrot').value = skrot;
+    $('opisPliku').textContent = `Wczytano: ${nazwa}`;
+    generuj();
+  } catch (e) {
+    blad(e.message);
+  }
 }
 
-function buildUrl(base, ksef, hash){
-  base = base.replace(/\/+$/,'');
-  ksef = ksef.trim();
-  return hash ? `${base}/web/common/verification/${ksef}/${hash}`
-              : `${base}/web/common/verification/${ksef}`;
-}
+function generuj() {
+  const dane = {
+    adres: $('env').value,
+    nip: $('nip').value.replace(/[\s-]/g, ''),
+    data: $('data').value,
+    skrot: $('skrot').value.trim(),
+  };
+  const problem = sprawdzDane(dane);
+  blad(problem ?? '');
+  const ok = !problem;
+  $('urlOut').hidden = $('dl').hidden = !ok;
+  if (!ok) { $('qrbox').textContent = 'Uzupełnij dane faktury'; return; }
 
-async function generate(){
-  const err = $('err'); err.textContent='';
-  const ksef = $('ksef').value.trim();
-  if(!ksef){ err.textContent='Podaj numer referencyjny KSeF.'; return; }
-  if(!/^[A-Za-z0-9-]{10,}$/.test(ksef)){
-    err.textContent='Numer KSeF wygląda nietypowo (dozwolone: litery, cyfry, myślniki).'; }
-
-  let hash='';
-  if($('useHash').checked){
-    const xml=$('xml').value;
-    if(!xml.trim()){ err.textContent='Zaznaczono wariant rozszerzony — wklej treść XML.'; return; }
-    hash = await sha256Base64Url(xml);
-    $('hashOut').textContent = 'SHA-256 (Base64URL): ' + hash;
-  } else { $('hashOut').textContent=''; }
-
-  const url = buildUrl($('env').value, ksef, hash);
-
+  const url = linkWeryfikacyjny(dane);
   const qr = qrcode(0, 'M');
   qr.addData(url);
   qr.make();
-  const svgTag = qr.createSvgTag({ cellSize:8, margin:4, scalable:true });
-  $('qrbox').innerHTML = svgTag;
+  const svg = svgKodu(qr, $('ksef').value.trim() || 'OFFLINE');
+  $('qrbox').replaceChildren(svg);
+  $('link').href = $('link').textContent = url;
 
-  const u=$('urlOut'); u.style.display='block';
-  u.innerHTML = '<strong>Link weryfikacyjny:</strong><br><a href="'+url+'" target="_blank" rel="noopener">'+url+'</a>';
-
-  // Downloads
-  const svgEl = $('qrbox').querySelector('svg');
-  const svgStr = new XMLSerializer().serializeToString(svgEl);
-  $('dlSvg').href = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgStr);
-  $('dl').style.display='flex';
-  // PNG via canvas
-  const img = new Image();
-  const svgBlobUrl = 'data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svgStr)));
-  img.onload = () => {
-    const c=document.createElement('canvas'); c.width=512; c.height=512;
-    const ctx=c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,512,512);
-    ctx.drawImage(img,0,0,512,512);
-    $('dlPng').href=c.toDataURL('image/png');
+  const adresSvg = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  $('dlSvg').href = adresSvg;
+  const obraz = new Image();
+  obraz.onload = () => {
+    const plotno = Object.assign(document.createElement('canvas'), { width: 600, height: Math.round(600 * obraz.height / obraz.width) });
+    plotno.getContext('2d').drawImage(obraz, 0, 0, plotno.width, plotno.height);
+    $('dlPng').href = plotno.toDataURL('image/png');
   };
-  img.src = svgBlobUrl;
+  obraz.src = adresSvg;
 }
-$('gen').addEventListener('click', generate);
-generate();
+
+$('plik').addEventListener('change', async e => {
+  const plik = e.target.files[0];
+  if (plik) wczytaj(await plik.arrayBuffer(), plik.name);
+});
+$('przyklad').addEventListener('click', async () => {
+  const odpowiedz = await fetch('przyklad.xml');
+  $('ksef').value = '1111111111-20260201-010203040506-AB';
+  wczytaj(await odpowiedz.arrayBuffer(), 'przyklad.xml (dane zmyślone)');
+});
+$('formularz').addEventListener('submit', e => { e.preventDefault(); generuj(); });
+$('przyklad').click();
 </script>
 </body>
 </html>
