@@ -1,5 +1,9 @@
 # Case Study / Studium przypadku: Generator kodów weryfikacyjnych QR dla systemu KSeF 2.0
 
+> 🔗 **Interaktywne demo (działa w przeglądarce, bez backendu):** https://techniksawery.github.io/ksef-qr-portfolio/
+>
+> Wpisz numer KSeF, wybierz środowisko, opcjonalnie dołącz skrót SHA-256 pliku XML — demo zbuduje oficjalny link weryfikacyjny MF i kod QR. Kod źródłowy produkcyjnego modułu PHP jest prywatny (zlecenie komercyjne).
+
 ## 🇵🇱 Wersja polska
 
 ### Kontekst projektu
